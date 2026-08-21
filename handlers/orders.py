@@ -1,67 +1,75 @@
-from aiogram import F, Router, types
-from aiogram.types import InputRichMessage
+from aiogram import F, Router
+from aiogram.types import CallbackQuery, InputRichMessage
 
 from database.models import Order
 from database.session import SessionLocal
-from keyboards.inline.orders_kb import get_orders_inline_kb
-from services.order_service import OrderService
+from keyboards.inline.orders import get_orders_inline_kb, back_to_orders
+from services.bot.text import TextService
+from services.db.order import OrderService
 
 
 orders_router = Router()
 
 
-def get_orders_markdown(orders: list[Order]) -> str:
-    """Создает Rich Markdown с историей заказов пользователя."""
+def build_orders_history(orders: list[Order], text: TextService) -> InputRichMessage:
+    """Формирует Rich Message с историей заказов."""
 
-    rows = []
+    rows = [
+        f"№{order.order_number} | "
+        f"{order.created_at.strftime('%d.%m.%Y %H:%M')} | "
+        f"{order.total_price} руб."
+        for order in orders
+    ]
 
-    for order in orders:
-        created_at = order.created_at.strftime("%d.%m.%Y %H:%M")
-        rows.append(f"| #{order.id} | {created_at} | {order.total_price} 🪙 |")
-
-    table = "\n".join(rows)
-
-    return f"""
-## 📦 История заказов
-
-| Заказ | Дата | Сумма |
-|---|---|---|
-{table}
-"""
+    return InputRichMessage(
+        blocks=[
+            text.heading("orders-title", size=2),
+            text.table(
+                "orders-table",
+                header=True,
+                rows="\n".join(rows),
+            ),
+        ],
+    )
 
 
-def get_order_markdown(order: Order) -> str:
-    """Создает Rich Markdown с подробностями заказа."""
+def build_order(order: Order, text: TextService) -> InputRichMessage:
+    """Формирует Rich Message с подробностями заказа."""
 
     rows = []
 
     for item in order.items:
-        item_total = item.price * item.quantity
+
+
         rows.append(
-            f"| {item.product_name} | {item.price} 🪙 | "
-            f"{item.quantity} | {item_total} 🪙 |"
+            f"{item.product_name} | "
+            f"{item.price} руб."
         )
 
-    table = "\n".join(rows)
-    created_at = order.created_at.strftime("%d.%m.%Y %H:%M")
-
-    return f"""
-## 🏴‍☠️ Заказ #{order.id}
-
-**Дата:** {created_at}
-
-| Товар | Цена | Кол-во | Сумма |
-|---|---|---|---|
-{table}
-
----
-
-### 💰 Итого: {order.total_price} дублонов
-"""
+    return InputRichMessage(
+        blocks=[
+            text.heading(
+                "order-title",
+                size=2,
+                order_number=order.order_number,
+            ),
+            text.table(
+                "order-table",
+                header=True,
+                rows="\n".join(rows),
+            ),
+            text.heading(
+                "order-total",
+                size=6,
+                total_price=order.total_price,
+            ),
+        ],
+    )
 
 
 @orders_router.callback_query(F.data == "order_history")
-async def order_history_callback(callback: types.CallbackQuery):
+@orders_router.callback_query(F.data == "back_to_orders")
+async def order_history_callback(callback: CallbackQuery, text: TextService):
     """Показывает историю заказов пользователя."""
 
     async with SessionLocal() as session:
@@ -69,32 +77,42 @@ async def order_history_callback(callback: types.CallbackQuery):
         orders = await order_service.get_user_orders(callback.from_user.id)
 
     if not orders:
-        await callback.answer("У тебя пока нет заказов.", show_alert=True)
+        await callback.answer(text("orders-empty"), show_alert=True)
         return
 
-    rich_message = InputRichMessage(markdown=get_orders_markdown(orders))
+    rich_message = build_orders_history(orders, text)
 
-    await callback.message.answer_rich(
-        rich_message,
+    await callback.message.edit_text(
+        rich_message=rich_message,
         reply_markup=get_orders_inline_kb(orders),
     )
+
     await callback.answer()
 
 
 @orders_router.callback_query(F.data.regexp(r"^order_\d+$"))
-async def order_callback(callback: types.CallbackQuery):
+async def order_callback(callback: CallbackQuery, text: TextService):
     """Показывает подробности выбранного заказа."""
 
     order_id = int(callback.data.split("_")[-1])
 
     async with SessionLocal() as session:
         order_service = OrderService(session)
-        order = await order_service.get_order_by_id(order_id, callback.from_user.id)
+
+        order = await order_service.get_order_by_id(
+            order_id=order_id,
+            user_id=callback.from_user.id,
+        )
 
     if order is None:
-        await callback.answer("Заказ не найден 📦", show_alert=True)
+        await callback.answer(text("order-not-found"), show_alert=True)
         return
 
-    rich_message = InputRichMessage(markdown=get_order_markdown(order))
-    await callback.message.answer_rich(rich_message)
+    rich_message = build_order(order, text)
+
+    await callback.message.edit_text(
+        rich_message=rich_message,
+        reply_markup=back_to_orders,
+    )
+
     await callback.answer()

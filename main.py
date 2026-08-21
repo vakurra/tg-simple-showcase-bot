@@ -11,7 +11,7 @@ from commands import set_bot_commands
 from config import BOT_TOKEN
 from handlers import get_routers
 from database.session import engine
-from services.text_service import TextService
+from services.bot.text import TextService
 
 
 text_service = TextService()

@@ -1,62 +1,58 @@
-# TG Simple Showcase Bot
-Telegram-бот для демонстрации типового магазина в телеграм.
+# Kolodki Shop Bot
 
-Проект показывает реализацию типичных сценариев коммерческого Telegram-бота: каталог товаров, корзину, оформление заказов, профиль пользователя, работу с базой данных и взаимодействие с внешними API.
+Telegram-бот интернет-магазина kolodki.shop.
 
-## Реализованные сценарии
-### Магазин
-- Каталог товаров: категории, карточки товаров, добавление в корзину
-### Корзина
-- Добавление/удаление товаров
-- Оформление заказа
-### Профиль
-- Информация о пользователе
-- История заказов
-### Морская сводка
-- Получение актуальной погоды через Open-Meteo Marine API
+Проект находится в стадии разработки. Сейчас используется тестовый каталог товаров и тестовая логика оформления заказа.
 
-## Требования
-- Создать `.env`-файл для хранения переменных окружения
+## Стек
 
-## Пример .env-файла
-```
-BOT_TOKEN="your_bot_token"
-ADMIN_ID="your_tg_id"
-CHANNEL_ID="your_channel_id"
-PAYMENT_TOKEN="your_payment_token"
-
-DB_HOST="your_host"
-DB_PORT="your_port"
-DB_USER="your_username"
-DB_PASSWORD="your_pass"
-DB_NAME="your_name_db"
-```
-
-## Запуск
-Собрать и запустить контейнеры:
-
-```bash
-docker compose up --build -d
-```
-
-При первом запуске необходимо применить миграции:
-
-```bash
-docker compose run --rm bot alembic upgrade head
-```
-
-
-## Используемые технологии
 - Python 3.12
-- Aiogram 3
-- PostgreSQL
+- aiogram 3
+- PostgreSQL 17
 - SQLAlchemy
 - Alembic
-- Docker
-- Fluent
-- Open-Meteo Marine API
+- Fluent Localization
+- Docker / Docker Compose
 
-## Demo
-Протестировать работу бота можно здесь:
+## Возможности
 
-https://t.me/simple128_bot
+На текущем этапе реализованы:
+
+- регистрация пользователя(автоматическая);
+- профиль пользователя;
+- бонусная система;
+- постоянные скидки;
+- реферальная система;
+- промокоды;
+- тестовый каталог товаров;
+- быстрый inline-поиск по каталогу;
+- карточки товаров;
+- корзина;
+- изменение количества товаров;
+- оформление тестового заказа;
+- история заказов;
+- админская работа с промокодами;
+
+
+
+## Структура проекта
+
+```text
+.
+├── handlers/          # Telegram handlers
+├── keyboards/         # Inline/reply клавиатуры
+├── services/
+│   ├── bot/           # Сервисы бота
+│   └── db/            # Сервисы работы с БД
+├── database/
+│   ├── models/        # SQLAlchemy models
+│   └── session.py     # Подключение к PostgreSQL
+├── locales/           # Fluent .ftl файлы
+├── migrations/        # Alembic migrations
+├── constants/         # Константы и emoji
+├── config.py          # Конфигурация
+├── main.py            # Точка входа
+├── Dockerfile
+└── docker-compose.yml
+
+Чувствительная информация собрана в .env

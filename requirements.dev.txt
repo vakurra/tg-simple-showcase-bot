@@ -1,0 +1,9 @@
+aiogram
+dotenv
+sqlalchemy
+asyncpg
+psycopg[binary]
+alembic
+cachetools
+fluent.runtime
+watchfiles

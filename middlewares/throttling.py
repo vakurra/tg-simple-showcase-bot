@@ -6,7 +6,7 @@ from typing import Any, Awaitable, Callable, Dict, Optional, Union
 from aiogram import BaseMiddleware
 from aiogram.types import CallbackQuery, Message
 from cachetools import TTLCache
-from services.text_service import TextService
+from services.bot.text import TextService
 
 
 EventType = Union[

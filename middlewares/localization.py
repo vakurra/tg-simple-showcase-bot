@@ -1,6 +1,6 @@
 from aiogram import BaseMiddleware
 
-from services.text_service import TextService
+from services.bot.text import TextService
 
 
 class LocalizationMiddleware(BaseMiddleware):
